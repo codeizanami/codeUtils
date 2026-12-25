@@ -72,7 +72,7 @@ Empieza con un **perfil** y ajusta a mano lo que quieras:
 
 | Perfil | Qué incluye |
 |:---|:---|
-| **Estándar** | Nada — punto de partida limpio, valores de Windows |
+| **Estándar** | Nada — ningún módulo seleccionado. No deshace lo ya aplicado: para eso está **↺ Revertir** |
 | **Mínimo** | Tweaks seguros de bajo impacto |
 | **Limpio** | Selección recomendada y equilibrada |
 | **Máximo** | Todo lo orientado a rendimiento gaming |
@@ -97,7 +97,9 @@ Los módulos marcados con **⚠ RIESGO** piden confirmación antes de aplicarse.
 - `🔴` SysMain / Superfetch y Windows Search desactivados (recomendado en SSD NVMe + 16 GB RAM)
 - `🟡` Fullscreen Optimizations (FSO) desactivado globalmente
 - `🔴` ⚠ Mitigaciones Spectre/Meltdown — solo para uso personal estricto
-- `🔴` ⚠ VBS desactivado *(W11)* · HPET desactivado *(W11)*
+- `🔴` ⚠ Integridad de memoria (HVCI) desactivada — no afecta a WSL2 ni Hyper-V; algunos anticheats la exigen
+- `🔴` ⚠ VBS desactivado *(W11)* — apaga el hipervisor: **WSL2, Hyper-V, Sandbox y Docker dejan de funcionar**
+- `🔴` HPET desactivado *(W11)*
 
 **Red y Latencia**
 - `🔴` TCP/IP Anti-Lag Suite — TcpAckFrequency, TCPNoDelay, CTCP, ECN, RSS
@@ -113,7 +115,7 @@ Los módulos marcados con **⚠ RIESGO** piden confirmación antes de aplicarse.
 > La protección de Microsoft Defender **no se toca**: el envío de muestras a la nube sigue activo.
 
 **Servicios**
-- `🟡` DiagTrack, dmwappushservice, MapsBroker, RetailDemo, servicios Xbox Live → Disabled
+- `🟡` DiagTrack, dmwappushservice, MapsBroker, RetailDemo, WMPNetworkSvc, wisvc, CscService (archivos sin conexión), SharedAccess (compartir Internet) y servicios Xbox Live → Disabled
 - `🟡` Tareas programadas de diagnóstico — CEIP, DiskDiagnostic, Appraiser, QueueReporting
 - `🟡` Apps en segundo plano · `🟢` Storage Sense
 
@@ -126,6 +128,10 @@ Los módulos marcados con **⚠ RIESGO** piden confirmación antes de aplicarse.
 
 **Gaming y escritorio**
 - `🔴` Game DVR / Xbox Capture desactivado — elimina stuttering por captura en background
+- `🟡` Aceleración del ratón desactivada — movimiento 1:1 para apuntar
+- `🟡` Programación de GPU acelerada por hardware (HAGS) — en GPUs compatibles
+- `🟢` Modo Juego de Windows activado · Notificaciones de apps desactivadas
+- `🟡` Optimizaciones para juegos en ventana *(W11)* — menos latencia en ventana / sin bordes
 - `🟢` End Task directo desde la barra de tareas · Bloqueo de driver updates automáticos
 - `🟢` ⚠ WPBT desactivado
 - `🟢` Menú contextual clásico · Sin recomendaciones en Inicio · Sin Snap Suggestions *(W11)*
@@ -145,7 +151,7 @@ Cada vez que aplicas tweaks, codeUtils guarda el **valor original** de cada clav
 - **Por módulo** — marca los módulos y pulsa **↺ Revertir** junto a *Aplicar* (con doble confirmación).
 - **Por sesión** — desde la pestaña **Historial**, botón **↺ Revertir** en cualquier aplicación anterior.
 
-Aunque apliques el mismo módulo varias veces, se restaura el valor que había **antes** de que codeUtils lo tocara por primera vez.
+Aunque apliques el mismo módulo varias veces, se restaura el valor que había **antes** de que codeUtils lo tocara por primera vez. Si otro módulo u otra sesión que sigue aplicada usa el mismo ajuste, ese ajuste se mantiene hasta que reviertas también el otro.
 
 > **No se revierten automáticamente:** desinstalaciones de apps, limpieza de disco y temporales, cambios BCDEdit (VBS, HPET), DNS, ajustes netsh/TCP, plan de energía, fsutil, tareas programadas, menú contextual clásico y carpeta Objetos 3D.
 > Para esos casos está el **punto de restauración** que se crea antes de aplicar.
@@ -161,7 +167,7 @@ Instalador integrado con un catálogo de apps orientadas a gaming via **winget**
 | 🎮 Launchers | Steam, Epic Games, GOG Galaxy, EA App, Ubisoft Connect, Battle.net |
 | 🖥️ Rendimiento y Monitoreo | MSI Afterburner, HWiNFO, GPU-Z, CPU-Z, HWMonitor, NVCleanstall, DDU, Process Lasso, CrystalDiskInfo |
 | 🎧 Comunicación | Discord, Vesktop, TeamSpeak 3 |
-| 🕹️ Emuladores | Cemu, Dolphin, PCSX2, RPCS3, Prism Launcher, Modrinth |
+| 🕹️ Emuladores | Cemu, Dolphin, PCSX2, Prism Launcher, Modrinth |
 | 🎬 Streaming y Captura | OBS Studio, Parsec |
 | 🔒 Runtimes | VCRedist 2015+ x64/x86, DirectX, .NET 8 Desktop |
 
@@ -182,9 +188,22 @@ Control sobre Windows Update con advertencias claras sobre las implicaciones de 
 
 ---
 
+### 🛠️ Mantenimiento
+
+Herramientas de reparación y diagnóstico. No cambian la configuración del sistema de forma permanente.
+
+| Herramienta | Qué hace |
+|:---|:---|
+| **Limpiar caché de shaders** | Borra las cachés de DirectX, NVIDIA, AMD e Intel. Arregla tirones y fallos gráficos tras actualizar drivers; los juegos las regeneran solos. |
+| **Reparar Windows** | Ejecuta `DISM /RestoreHealth` y después `sfc /scannow`, con el progreso en el log. Tarda 10-30 min y DISM necesita Internet. |
+| **Reparar la red** | Vacía la caché DNS, renueva la IP y restablece Winsock y TCP/IP. Requiere reiniciar. Si usas IP fija tendrás que volver a configurarla. |
+| **Información del sistema** | Windows, placa base y BIOS, CPU, RAM (tamaño, módulos y velocidad), GPU con versión y fecha del driver, y discos con su estado de salud. Botón para copiarla al portapapeles. |
+
+---
+
 ### 🕘 Historial
 
-Registro de todo lo que haces con codeUtils — tweaks aplicados, apps instaladas y cambios de Windows Update — con fecha y hora, y botón para revertir cada sesión de tweaks.
+Registro de todo lo que haces con codeUtils — tweaks aplicados, apps instaladas, cambios de Windows Update y tareas de mantenimiento — con fecha y hora, y botón para revertir cada sesión de tweaks.
 
 ---
 
@@ -234,4 +253,3 @@ Registro de todo lo que haces con codeUtils — tweaks aplicados, apps instalada
 *codeizanami · España · 2026*
 
 </div>
-
